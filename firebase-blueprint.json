@@ -1,0 +1,358 @@
+{
+  "entities": {
+    "PortfolioProfile": {
+      "title": "PortfolioProfile",
+      "description": "Public portfolio identity, bio, social links, WhatsApp number, experience, and education.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Portfolio owner full name."
+        },
+        "roles": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Displayed disciplines and role headline."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 160,
+          "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$",
+          "description": "Primary contact email."
+        },
+        "whatsapp": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 32,
+          "pattern": "^[0-9+()\\s\\-]*$",
+          "description": "Optional WhatsApp phone number in international format."
+        },
+        "availability": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Short availability status label."
+        },
+        "bio": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1200,
+          "description": "Hero and about introduction text."
+        },
+        "experience": {
+          "type": "array",
+          "description": "Bounded list of up to 20 work experience items."
+        },
+        "education": {
+          "type": "array",
+          "description": "Bounded list of up to 20 education entries."
+        },
+        "socials": {
+          "type": "object",
+          "description": "Social links object containing linkedin, github, x, and dribbble URLs."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Authenticated admin UID that saved the update."
+        }
+      },
+      "required": [
+        "name",
+        "roles",
+        "email",
+        "whatsapp",
+        "availability",
+        "bio",
+        "experience",
+        "education",
+        "socials",
+        "updatedAt",
+        "updatedBy"
+      ]
+    },
+    "Project": {
+      "title": "Project",
+      "description": "Public portfolio project case study metadata and redesign comparison text.",
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "^[a-z0-9\\-]+$",
+          "description": "URL-safe slug matching document ID."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "subtitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Product & UI/UX", "Frontend", "Branding"]
+        },
+        "role": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "scope": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "year": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 16
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1200
+        },
+        "challenge": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1200
+        },
+        "approach": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1200
+        },
+        "deliverables": {
+          "type": "array",
+          "description": "Up to 12 deliverable labels."
+        },
+        "tools": {
+          "type": "array",
+          "description": "Up to 12 tool labels."
+        },
+        "highlights": {
+          "type": "array",
+          "description": "Up to 12 project highlights."
+        },
+        "featured": {
+          "type": "boolean"
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "sortOrder": {
+          "type": "number"
+        },
+        "afterImageUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "beforeImageUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "hasUploadedAssets": {
+          "type": "boolean"
+        },
+        "redesignComparison": {
+          "type": "object",
+          "description": "Optional before/after redesign comparison metadata."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "slug",
+        "title",
+        "subtitle",
+        "category",
+        "role",
+        "scope",
+        "year",
+        "summary",
+        "challenge",
+        "approach",
+        "deliverables",
+        "tools",
+        "highlights",
+        "featured",
+        "isPublic",
+        "sortOrder",
+        "afterImageUrl",
+        "beforeImageUrl",
+        "hasUploadedAssets",
+        "ownerId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ProjectAsset": {
+      "title": "ProjectAsset",
+      "description": "Optional compact compressed screenshot data URLs separated from projects metadata.",
+      "type": "object",
+      "properties": {
+        "projectId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "afterImageDataUrl": {
+          "type": "string",
+          "maxLength": 380000
+        },
+        "beforeImageDataUrl": {
+          "type": "string",
+          "maxLength": 380000
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "projectId",
+        "afterImageDataUrl",
+        "beforeImageDataUrl",
+        "isPublic",
+        "ownerId",
+        "updatedAt"
+      ]
+    },
+    "Inquiry": {
+      "title": "Inquiry",
+      "description": "Client project brief submitted via the Contact page. Contains PII and is strictly admin-readable only.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 160,
+          "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"
+        },
+        "projectType": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "budget": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "timeline": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 3000
+        },
+        "recipientEmail": {
+          "type": "string",
+          "enum": ["ojesanmitope84@gmail.com"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["new", "reviewed", "archived"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "name",
+        "email",
+        "projectType",
+        "budget",
+        "timeline",
+        "message",
+        "recipientEmail",
+        "status",
+        "createdAt"
+      ]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Trusted admin allowlist record.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        },
+        "active": {
+          "type": "boolean"
+        }
+      },
+      "required": ["email", "active"]
+    }
+  },
+  "firestore": {
+    "/portfolioProfile/{profileId}": {
+      "schema": { "$ref": "#/entities/PortfolioProfile" },
+      "description": "Singleton document at profileId='main' storing public portfolio bio, CV, socials, and WhatsApp."
+    },
+    "/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/Project" },
+      "description": "Publicly readable portfolio projects catalog managed by the verified owner."
+    },
+    "/projectAssets/{projectId}": {
+      "schema": { "$ref": "#/entities/ProjectAsset" },
+      "description": "Publicly readable compact uploaded screenshots separated from projects metadata."
+    },
+    "/inquiries/{inquiryId}": {
+      "schema": { "$ref": "#/entities/Inquiry" },
+      "description": "Private contact briefs submitted publicly; readable/updatable/deletable strictly by verified admin."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Server-managed admin allowlist preventing client-side privilege escalation."
+    }
+  }
+}

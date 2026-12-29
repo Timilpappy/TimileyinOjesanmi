@@ -1,0 +1,305 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'ojesanmitope84@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidEmail(val) {
+      return val is string && val.size() >= 3 && val.size() <= 160 && val.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$');
+    }
+
+    function isBoundedString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidSocialUrl(val) {
+      return val is string && val.size() <= 300 && (val == '' || val.matches('^https?://.*'));
+    }
+
+    function isValidImageUrl(val) {
+      return val is string && val.size() <= 500 && (val == '' || val.matches('^https?://.*'));
+    }
+
+    function isValidImageDataUrl(val) {
+      return val is string && val.size() <= 380000 && (val == '' || val.matches('^data:image/(jpeg|jpg|png|webp);base64,.*'));
+    }
+
+    function isValidBoundedStringList(listVal, maxLen) {
+      return listVal is list && listVal.size() <= maxLen && (listVal.size() == 0 || listVal[0] is string);
+    }
+
+    function isValidBoundedMapList(listVal, maxLen) {
+      return listVal is list && listVal.size() <= maxLen && (listVal.size() == 0 || listVal[0] is map);
+    }
+
+    function isValidSocialsMap(s) {
+      return s is map
+        && s.keys().hasAll(['linkedin', 'github', 'x', 'dribbble'])
+        && s.keys().hasOnly(['linkedin', 'github', 'x', 'dribbble'])
+        && isValidSocialUrl(s.linkedin)
+        && isValidSocialUrl(s.github)
+        && isValidSocialUrl(s.x)
+        && isValidSocialUrl(s.dribbble);
+    }
+
+    function isValidComparisonMap(c) {
+      return c is map
+        && c.keys().hasAll(['beforeLabel', 'afterLabel', 'beforeSummary', 'afterSummary', 'changes'])
+        && c.keys().hasOnly(['beforeLabel', 'afterLabel', 'beforeSummary', 'afterSummary', 'changes'])
+        && isBoundedString(c.beforeLabel, 1, 120)
+        && isBoundedString(c.afterLabel, 1, 120)
+        && isBoundedString(c.beforeSummary, 0, 600)
+        && isBoundedString(c.afterSummary, 0, 600)
+        && isValidBoundedMapList(c.changes, 10);
+    }
+
+    // --- Validation Blueprints ---
+    function isValidPortfolioProfile(data) {
+      return isBoundedString(data.name, 1, 120)
+        && isBoundedString(data.roles, 1, 200)
+        && isValidEmail(data.email)
+        && isBoundedString(data.whatsapp, 0, 32)
+        && data.whatsapp.matches('^[0-9+()\\s\\-]*$')
+        && isBoundedString(data.availability, 1, 80)
+        && isBoundedString(data.bio, 1, 1200)
+        && isValidBoundedMapList(data.experience, 20)
+        && isValidBoundedMapList(data.education, 20)
+        && isValidSocialsMap(data.socials)
+        && data.updatedAt is timestamp
+        && data.updatedBy == request.auth.uid;
+    }
+
+    function isValidProject(data) {
+      return isBoundedString(data.slug, 1, 80)
+        && data.slug.matches('^[a-z0-9\\-]+$')
+        && isBoundedString(data.title, 1, 120)
+        && isBoundedString(data.subtitle, 1, 160)
+        && data.category in ['Product & UI/UX', 'Frontend', 'Branding']
+        && isBoundedString(data.role, 1, 120)
+        && isBoundedString(data.scope, 1, 120)
+        && isBoundedString(data.year, 4, 16)
+        && isBoundedString(data.summary, 1, 1200)
+        && isBoundedString(data.challenge, 0, 1200)
+        && isBoundedString(data.approach, 0, 1200)
+        && isValidBoundedStringList(data.deliverables, 12)
+        && isValidBoundedStringList(data.tools, 12)
+        && isValidBoundedStringList(data.highlights, 12)
+        && data.featured is bool
+        && data.isPublic is bool
+        && data.sortOrder is number
+        && data.sortOrder >= 0
+        && data.sortOrder <= 1000
+        && isValidImageUrl(data.afterImageUrl)
+        && isValidImageUrl(data.beforeImageUrl)
+        && data.hasUploadedAssets is bool
+        && (!('redesignComparison' in data) || isValidComparisonMap(data.redesignComparison))
+        && data.ownerId == request.auth.uid
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProjectAsset(data) {
+      return isValidId(data.projectId)
+        && data.projectId.size() <= 80
+        && isValidImageDataUrl(data.afterImageDataUrl)
+        && isValidImageDataUrl(data.beforeImageDataUrl)
+        && data.isPublic is bool
+        && data.ownerId == request.auth.uid
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidInquiry(data) {
+      return isBoundedString(data.name, 1, 120)
+        && isValidEmail(data.email)
+        && isBoundedString(data.projectType, 1, 80)
+        && isBoundedString(data.budget, 1, 80)
+        && isBoundedString(data.timeline, 1, 80)
+        && isBoundedString(data.message, 1, 3000)
+        && data.recipientEmail == 'ojesanmitope84@gmail.com'
+        && data.status in ['new', 'reviewed', 'archived']
+        && data.createdAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    // 1. Portfolio Profile (public singleton 'main'; admin-only writes)
+    match /portfolioProfile/{profileId} {
+      allow get: if isValidId(profileId) && profileId == 'main';
+      allow list: if false;
+
+      allow create: if isAdmin()
+        && isValidId(profileId)
+        && profileId == 'main'
+        && incoming().keys().hasAll([
+          'name', 'roles', 'email', 'whatsapp', 'availability', 'bio',
+          'experience', 'education', 'socials', 'updatedAt', 'updatedBy'
+        ])
+        && incoming().keys().hasOnly([
+          'name', 'roles', 'email', 'whatsapp', 'availability', 'bio',
+          'experience', 'education', 'socials', 'updatedAt', 'updatedBy'
+        ])
+        && isValidPortfolioProfile(incoming())
+        && incoming().updatedAt == request.time;
+
+      allow update: if isAdmin()
+        && isValidId(profileId)
+        && profileId == 'main'
+        && isValidPortfolioProfile(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'roles', 'email', 'whatsapp', 'availability', 'bio',
+          'experience', 'education', 'socials', 'updatedAt', 'updatedBy'
+        ]);
+
+      allow delete: if false;
+    }
+
+    // 2. Projects Catalog (public read/list of non-PII portfolio items; admin-only writes)
+    match /projects/{projectId} {
+      allow get: if isValidId(projectId);
+      allow list: if resource.data.isPublic == true;
+
+      allow create: if isAdmin()
+        && isValidId(projectId)
+        && incoming().slug == projectId
+        && incoming().keys().hasAll([
+          'slug', 'title', 'subtitle', 'category', 'role', 'scope', 'year',
+          'summary', 'challenge', 'approach', 'deliverables', 'tools',
+          'highlights', 'featured', 'isPublic', 'sortOrder', 'afterImageUrl',
+          'beforeImageUrl', 'hasUploadedAssets', 'ownerId', 'createdAt', 'updatedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'slug', 'title', 'subtitle', 'category', 'role', 'scope', 'year',
+          'summary', 'challenge', 'approach', 'deliverables', 'tools',
+          'highlights', 'featured', 'isPublic', 'sortOrder', 'afterImageUrl',
+          'beforeImageUrl', 'hasUploadedAssets', 'redesignComparison',
+          'ownerId', 'createdAt', 'updatedAt'
+        ])
+        && isValidProject(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isAdmin()
+        && isValidId(projectId)
+        && isValidProject(incoming())
+        && incoming().slug == existing().slug
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Update Project Details
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'subtitle', 'category', 'role', 'scope', 'year',
+            'summary', 'challenge', 'approach', 'deliverables', 'tools',
+            'highlights', 'featured', 'isPublic', 'sortOrder', 'afterImageUrl',
+            'beforeImageUrl', 'hasUploadedAssets', 'redesignComparison', 'updatedAt'
+          ])
+        );
+
+      allow delete: if isAdmin() && isValidId(projectId);
+    }
+
+    // 3. Project Screenshot Assets (compact compressed data URLs separated from projects metadata)
+    match /projectAssets/{projectId} {
+      allow get: if isValidId(projectId);
+      allow list: if resource.data.isPublic == true;
+
+      allow create: if isAdmin()
+        && isValidId(projectId)
+        && incoming().projectId == projectId
+        && incoming().keys().hasAll([
+          'projectId', 'afterImageDataUrl', 'beforeImageDataUrl',
+          'isPublic', 'ownerId', 'updatedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'projectId', 'afterImageDataUrl', 'beforeImageDataUrl',
+          'isPublic', 'ownerId', 'updatedAt'
+        ])
+        && isValidProjectAsset(incoming())
+        && incoming().updatedAt == request.time;
+
+      allow update: if isAdmin()
+        && isValidId(projectId)
+        && isValidProjectAsset(incoming())
+        && incoming().projectId == existing().projectId
+        && incoming().ownerId == existing().ownerId
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'afterImageDataUrl', 'beforeImageDataUrl', 'isPublic', 'updatedAt'
+        ]);
+
+      allow delete: if isAdmin() && isValidId(projectId);
+    }
+
+    // 4. Contact Inquiries (STRICT PII ISOLATION: public create, verified admin-only read/list/update/delete)
+    match /inquiries/{inquiryId} {
+      allow get: if isAdmin() && isValidId(inquiryId);
+      allow list: if isAdmin() && resource.data.recipientEmail == 'ojesanmitope84@gmail.com';
+
+      allow create: if isValidId(inquiryId)
+        && incoming().keys().hasAll([
+          'name', 'email', 'projectType', 'budget', 'timeline',
+          'message', 'recipientEmail', 'status', 'createdAt'
+        ])
+        && incoming().keys().hasOnly([
+          'name', 'email', 'projectType', 'budget', 'timeline',
+          'message', 'recipientEmail', 'status', 'createdAt'
+        ])
+        && isValidInquiry(incoming())
+        && incoming().status == 'new'
+        && incoming().createdAt == request.time;
+
+      allow update: if isAdmin()
+        && isValidId(inquiryId)
+        && isValidInquiry(incoming())
+        && incoming().name == existing().name
+        && incoming().email == existing().email
+        && incoming().projectType == existing().projectType
+        && incoming().budget == existing().budget
+        && incoming().timeline == existing().timeline
+        && incoming().message == existing().message
+        && incoming().recipientEmail == existing().recipientEmail
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+
+      allow delete: if isAdmin() && isValidId(inquiryId);
+    }
+
+    // 5. Admins Allowlist (server-managed only; clients can never self-elevate)
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && request.auth.uid == adminUid;
+      allow list: if false;
+      allow write: if false;
+    }
+  }
+}
